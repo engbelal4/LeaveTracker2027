@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1f5a4a" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>إجازاتي – إدارة الوقت والإجازات 2027</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #16202a;
+      --muted: #5b6b7c;
+      --border: #dfe6ed;
+      --primary: #1f5a4a;
+      --primary-soft: #e6f2ee;
+      --danger: #a63a3a;
+      --warn: #9a6700;
+      --c-carryover: #2563eb;
+      --c-annual: #15803d;
+      --c-group: #6d28d9;
+      --c-casual: #d97706;
+      --c-sick: #be123c;
+    }
+    [data-theme="dark"] {
+      --bg: #0f1720;
+      --card: #182330;
+      --text: #eef3f8;
+      --muted: #9fb0c3;
+      --border: #2a394b;
+      --primary: #349b7d;
+      --primary-soft: #17362e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 78px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    header h1 { margin: 0; font-size: 16px; }
+    .sub { font-size: 12px; color: var(--muted); }
+    main { max-width: 920px; margin: 0 auto; padding: 14px; display: grid; gap: 12px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+    .kpi { border: 1px solid var(--border); border-radius: 12px; padding: 10px; }
+    .kpi .label { font-size: 12px; color: var(--muted); }
+    .kpi .val { font-size: 20px; font-weight: 700; margin-top: 4px; }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 11px; background: var(--primary-soft); color: var(--primary);
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input, select, textarea, button {
+      font: inherit;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      background: var(--card);
+      color: var(--text);
+    }
+    button { cursor: pointer; font-weight: 600; min-height: 42px; }
+    button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    button.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 8px 6px; text-align: right; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: grid; gap: 12px; }
+    nav.bottom {
+      position: fixed; bottom: 0; inset-inline: 0; z-index: 20;
+      background: var(--card); border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    }
+    nav.bottom button {
+      border: 0; background: transparent; border-radius: 10px;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      font-size: 12px; min-height: 48px; color: var(--muted);
+    }
+    nav.bottom button.active { color: var(--primary); background: var(--primary-soft); }
+    .bar { height: 8px; border-radius: 999px; background: var(--border); overflow: hidden; margin-top: 6px; }
+    .bar > i { display: block; height: 100%; background: var(--primary); }
+    pre {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px; overflow: auto; font-size: 12px; margin: 0;
+    }
+
+    /* التقويم الشهري التفاعلي */
+    .cal-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+    .cal-dow { text-align: center; font-size: 11px; color: var(--muted); padding: 4px 0; font-weight: 700; }
+    .cal-day {
+      border: 1px solid var(--border); border-radius: 10px; padding: 6px 4px;
+      min-height: 58px; background: var(--card); display: flex; flex-direction: column;
+      justify-content: space-between; align-items: center; cursor: pointer;
+    }
+    .cal-day.muted { opacity: 0.4; }
+    .cal-day.weekend { background: color-mix(in srgb, var(--primary-soft) 45%, var(--card)); }
+    .cal-day.selected { outline: 2px solid var(--primary); border-color: var(--primary); }
+    .cal-num { font-size: 13px; font-weight: 700; }
+    .cal-cop { font-size: 10px; color: var(--muted); white-space: nowrap; }
+    .cal-dots { display: flex; gap: 3px; flex-wrap: wrap; justify-content: center; margin-top: 2px; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+    .dot-carryover { background: var(--c-carryover); }
+    .dot-annual { background: var(--c-annual); }
+    .dot-group { background: var(--c-group); }
+    .dot-casual { background: var(--c-casual); }
+    .dot-sick { background: var(--c-sick); }
+    .dot-holiday { background: var(--warn); }
+    .dot-log { background: var(--primary); }
+    .cal-legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; font-size: 11px; color: var(--muted); }
+    .cal-legend span { display: inline-flex; align-items: center; gap: 4px; }
+    .cal-detail { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 10px; font-size: 13px; }
+
+    @media print {
+      header, nav.bottom, .no-print { display: none !important; }
+      body { padding: 0; background: #fff; color: #000; }
+      .card { border: 1px solid #ccc; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>إجازاتي – إدارة الوقت والإجازات 2027</h1>
+      <div class="sub" id="clockBar">جارٍ التحميل...</div>
+    </div>
+    <div class="row no-print">
+      <span class="badge">محلي / دون إنترنت</span>
+      <button id="themeBtn" type="button">ليلي</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. الرئيسية -->
+    <section id="tab-dash" class="tab-panel active">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <strong>التقويم المصري الثلاثي (مبسّط)</strong>
+          <span class="badge" id="seasonTag">—</span>
+        </div>
+        <div class="grid-2" style="margin-top:10px;">
+          <div class="kpi"><div class="label">الميلادي</div><div class="val" id="dGreg">—</div></div>
+          <div class="kpi"><div class="label">الهجري (تقديري)</div><div class="val" id="dHijri">—</div></div>
+          <div class="kpi"><div class="label">القبطي</div><div class="val" id="dCoptic">—</div></div>
+        </div>
+      </div>
+
+      <div class="card no-print">
+        <div class="cal-head">
+          <button type="button" id="calPrevBtn">الشهر السابق</button>
+          <strong id="calMonthTitle">يناير 2027</strong>
+          <button type="button" id="calNextBtn">الشهر التالي</button>
+        </div>
+        <div class="cal-grid" id="calDow"></div>
+        <div class="cal-grid" id="calGrid" style="margin-top:6px;"></div>
+        <div class="cal-legend">
+          <span><i class="dot dot-carryover"></i> مرحل</span>
+          <span><i class="dot dot-annual"></i> اعتيادية</span>
+          <span><i class="dot dot-group"></i> جماعية</span>
+          <span><i class="dot dot-casual"></i> عارضة</span>
+          <span><i class="dot dot-sick"></i> مرضية</span>
+          <span><i class="dot dot-holiday"></i> عطلة</span>
+          <span><i class="dot dot-log"></i> سجل وقت</span>
+        </div>
+        <div class="cal-detail" id="calDetail">اختر يومًا لعرض تفاصيله.</div>
+      </div>
+
+      <div class="card">
+        <strong>الأرصدة غير المرضية (إجمالي 55 يومًا)</strong>
+        <div class="grid-2" style="margin-top:10px;" id="nonSickTotals"></div>
+        <div class="grid-5" style="margin-top:10px;" id="nonSickCards"></div>
+      </div>
+
+      <div class="card">
+        <strong>الإجازات المرضية (3 أيام لكل ربع – لا ترحيل)</strong>
+        <div class="grid-2" style="margin-top:10px;" id="sickCards"></div>
+      </div>
+
+      <div class="card">
+        <strong>مؤشرات سريعة</strong>
+        <div class="grid-2" style="margin-top:10px;" id="quickStats"></div>
+      </div>
+    </section>
+
+    <!-- 2. الإجازات -->
+    <section id="tab-leaves" class="tab-panel">
+      <div class="card no-print">
+        <strong>إضافة إجازة جديدة</strong>
+        <form id="leaveForm" class="grid-2" style="margin-top:10px;">
+          <select id="lType">
+            <option value="annual">إجازة اعتيادية (18)</option>
+            <option value="carryover">رصيد مرحل (18)</option>
+            <option value="group">إجازة جماعية (12)</option>
+            <option value="casual">إجازة عارضة (7)</option>
+            <option value="sick">إجازة مرضية (3/ربع)</option>
+          </select>
+          <select id="lStatus">
+            <option value="planned">مخططة</option>
+            <option value="executed">منفذة</option>
+            <option value="cancelled">ملغاة</option>
+          </select>
+          <input type="date" id="lStart" value="2027-01-10" required />
+          <input type="date" id="lEnd" value="2027-01-11" required />
+          <input type="text" id="lReason" placeholder="سبب الإجازة" />
+          <input type="text" id="lNotes" placeholder="ملاحظات" />
+          <div class="row" style="grid-column: 1 / -1; justify-content:space-between;">
+            <span class="badge" id="lPreview">أيام الخصم: 0</span>
+            <button class="primary" type="submit">حفظ الإجازة</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <strong>سجل الإجازات</strong>
+        <div style="overflow:auto; margin-top:8px;">
+          <table>
+            <thead>
+              <tr><th>النوع</th><th>الفترة</th><th>الحالة</th><th>الخصم</th><th class="no-print">إجراء</th></tr>
+            </thead>
+            <tbody id="leavesTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. السجلات -->
+    <section id="tab-logs" class="tab-panel">
+      <div class="card no-print">
+        <strong>إضافة عمل إضافي (يدعم عبور منتصف الليل)</strong>
+        <form id="otForm" class="grid-2" style="margin-top:10px;">
+          <input type="date" id="otDate" value="2027-01-12" required />
+          <input type="time" id="otStart" value="22:00" required />
+          <input type="time" id="otEnd" value="01:00" required />
+          <input type="text" id="otReason" placeholder="سبب الإضافي / طبيعة العمل" />
+          <button class="primary" type="submit" style="grid-column:1/-1;">تسجيل إضافي</button>
+        </form>
+      </div>
+
+      <div class="card no-print">
+        <strong>إضافة مأمورية / تصريح خروج</strong>
+        <form id="permForm" class="grid-2" style="margin-top:10px;">
+          <select id="pKind">
+            <option value="mission">مأمورية</option>
+            <option value="exit">تصريح خروج</option>
+          </select>
+          <input type="date" id="pDate" value="2027-01-13" required />
+          <input type="time" id="pStart" value="09:00" required />
+          <input type="time" id="pEnd" value="11:30" required />
+          <input type="text" id="pEntity" placeholder="الجهة / السبب" style="grid-column:1/-1;" />
+          <button class="primary" type="submit" style="grid-column:1/-1;">حفظ السجل</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <strong>ملخص السجلات</strong>
+        <div id="logsSummary" style="margin-top:8px;"></div>
+      </div>
+    </section>
+
+    <!-- 4. المزيد -->
+    <section id="tab-more" class="tab-panel">
+      <div class="card no-print">
+        <strong>العطلات الرسمية 2027 (قرارات معتمدة فقط)</strong>
+        <form id="holForm" class="grid-2" style="margin-top:10px;">
+          <input type="text" id="hTitle" placeholder="اسم المناسبة" required />
+          <input type="date" id="hDate" value="2027-01-07" required />
+          <select id="hStatus">
+            <option value="confirmed">معتمدة (تُستثنى من الخصم)</option>
+            <option value="tentative">تقديرية (لا تُخصم تلقائيًا)</option>
+          </select>
+          <input type="text" id="hSource" placeholder="مصدر القرار" />
+          <button class="primary" type="submit" style="grid-column:1/-1;">إضافة عطلة</button>
+        </form>
+        <div style="overflow:auto; margin-top:8px;">
+          <table><thead><tr><th>المناسبة</th><th>التاريخ</th><th>الحالة</th></tr></thead><tbody id="holTable"></tbody></table>
+        </div>
+      </div>
+
+      <div class="card">
+        <strong>التقارير والنسخ الاحتياطي</strong>
+        <div class="row no-print" style="margin-top:10px;">
+          <button type="button" class="primary" id="exportCsvBtn">تصدير CSV (Excel 2013)</button>
+          <button type="button" id="printPdfBtn">طباعة / حفظ PDF</button>
+          <button type="button" id="exportJsonBtn">نسخة JSON</button>
+          <label class="badge" style="padding:10px 12px; cursor:pointer;">
+            استعادة JSON
+            <input type="file" id="importJsonInput" accept="application/json" style="display:none;" />
+          </label>
+        </div>
+        <div class="row no-print" style="margin-top:10px;">
+          <label class="sub">صلاحية الرصيد المرحل (اختياري):</label>
+          <input type="date" id="carryExpiryInput" />
+          <button type="button" id="saveExpiryBtn">حفظ الصلاحية</button>
+        </div>
+      </div>
+
+      <div class="card no-print">
+        <strong>اختبارات المحرك (16 حالة)</strong>
+        <div class="row" style="margin-top:8px;">
+          <button type="button" class="primary" id="runTestsBtn">تشغيل الاختبارات</button>
+        </div>
+        <pre id="testOutput" style="margin-top:8px;">لم تُشغّل بعد.</pre>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom no-print">
+    <button type="button" class="active" data-tab="tab-dash">الرئيسية</button>
+    <button type="button" data-tab="tab-leaves">الإجازات</button>
+    <button type="button" data-tab="tab-logs">السجلات</button>
+    <button type="button" data-tab="tab-more">المزيد</button>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = "ejazati_2027_state_v1";
+    const TZ = "Africa/Cairo";
+    const INITIAL_BAL = { carryover: 18, annual: 18, group: 12, casual: 7 };
+    const TYPE_LABELS = {
+      carryover: "رصيد مرحل", annual: "اعتيادية", group: "جماعية", casual: "عارضة", sick: "مرضية"
+    };
+    const STATUS_LABELS = { planned: "مخططة", executed: "منفذة", cancelled: "ملغاة" };
+    const COPTIC_MONTHS = ["توت","بابه","هاتور","كيهك","طوبة","أمشير","برمهات","برمودة","بشنس","بؤونة","أبيب","مسرى","النسيء"];
+    const AR_MONTHS = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+    const AR_DOW = ["أحد","إثنين","ثلاثاء","أربعاء","خميس","جمعة","سبت"];
+
+    const defaultState = () => ({
+      settings: { weekendDays: [5, 6], carryoverExpiryDate: null, theme: "light" },
+      leaves: [], holidays: [], missions: [], overtimeLogs: [], exitPermits: [], auditLogs: []
+    });
+
+    let state = (() => {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? { ...defaultState(), ...JSON.parse(raw) } : defaultState();
+      } catch { return defaultState(); }
+    })();
+
+    let calYear = 2027;
+    let calMonth = 0;
+    let selectedIso = "2027-01-10";
+
+    const saveState = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+
+    function parseUTC(iso) {
+      const [y, m, d] = iso.split("-").map(Number);
+      return new Date(Date.UTC(y, m - 1, d));
+    }
+    function fmtUTC(dt) {
+      return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth()+1).padStart(2,"0")}-${String(dt.getUTCDate()).padStart(2,"0")}`;
+    }
+    function quarterOf(iso) {
+      const m = parseUTC(iso).getUTCMonth() + 1;
+      return m <= 3 ? "Q1" : m <= 6 ? "Q2" : m <= 9 ? "Q3" : "Q4";
+    }
+    function getConfirmedHolidays() {
+      return new Set(state.holidays.filter(h => h.confirmationStatus === "confirmed").map(h => h.officialDate));
+    }
+    function getOccupiedDates(excludeId = null) {
+      const s = new Set();
+      for (const l of state.leaves) {
+        if (l.id === excludeId || l.status === "cancelled") continue;
+        for (const d of l.deductedDates || []) s.add(d);
+      }
+      return s;
+    }
+    function calcDeductible(startISO, endISO, type, excludeId = null) {
+      const s = parseUTC(startISO), e = parseUTC(endISO);
+      if (s > e) return [];
+      const wk = new Set(state.settings.weekendDays || [5, 6]);
+      const hol = getConfirmedHolidays();
+      const occ = getOccupiedDates(excludeId);
+      const exp = state.settings.carryoverExpiryDate;
+      const out = [];
+      for (let cur = new Date(s); cur <= e; cur.setUTCDate(cur.getUTCDate() + 1)) {
+        const iso = fmtUTC(cur);
+        if (wk.has(cur.getUTCDay())) continue;
+        if (hol.has(iso)) continue;
+        if (type === "carryover" && exp && iso > exp) continue;
+        if (occ.has(iso)) continue;
+        out.push(iso);
+      }
+      return out;
+    }
+    function gregorianToCoptic(iso) {
+      const dt = parseUTC(iso);
+      const y = dt.getUTCFullYear(), m = dt.getUTCMonth() + 1, d = dt.getUTCDate();
+      const a = Math.floor((14 - m) / 12);
+      const yy = y + 4800 - a, mm = m + 12 * a - 3;
+      const jdn = d + Math.floor((153*mm+2)/5) + 365*yy + Math.floor(yy/4) - Math.floor(yy/100) + Math.floor(yy/400) - 32045;
+      const epoch = 1825029.5;
+      const days = Math.floor(jdn - epoch);
+      const cy = Math.floor((days * 4 + 3) / 1461) + 1;
+      const start = epoch + 365*(cy - 1) + Math.floor((cy - 1)/4);
+      const doy = Math.floor(jdn - start);
+      const mi = Math.min(Math.floor(doy / 30), 12);
+      const season = [1,2,3].includes(mi) ? "شتاء مبكر" : [4,5].includes(mi) ? "ذروة الشتاء" : [6,7,8].includes(mi) ? "ربيع وحصاد" : [9,10,11].includes(mi) ? "صيف" : "موسم مبسّط";
+      return { year: cy, monthName: COPTIC_MONTHS[mi], day: (doy % 30) + 1, season };
+    }
+    function minsBetween(t1, t2) {
+      const [h1, m1] = t1.split(":").map(Number), [h2, m2] = t2.split(":").map(Number);
+      const a = h1 * 60 + m1, b = h2 * 60 + m2;
+      return { mins: b >= a ? b - a : (1440 - a) + b, crosses: b < a };
+    }
+    const fmtHM = (mins) => `${Math.floor(mins/60)} س ${mins%60} د`;
+
+    function renderInteractiveCalendar() {
+      const dowEl = document.getElementById("calDow");
+      const gridEl = document.getElementById("calGrid");
+      const titleEl = document.getElementById("calMonthTitle");
+      if (!dowEl || !gridEl || !titleEl) return;
+
+      titleEl.textContent = `${AR_MONTHS[calMonth]} ${calYear}`;
+      dowEl.innerHTML = AR_DOW.map(d => `<div class="cal-dow">${d}</div>`).join("");
+
+      const firstDay = new Date(Date.UTC(calYear, calMonth, 1));
+      const startDow = firstDay.getUTCDay();
+      const daysInMonth = new Date(Date.UTC(calYear, calMonth + 1, 0)).getUTCDate();
+      const prevDays = new Date(Date.UTC(calYear, calMonth, 0)).getUTCDate();
+      const weekendSet = new Set(state.settings.weekendDays || [5, 6]);
+
+      const cells = [];
+      for (let i = startDow - 1; i >= 0; i--) cells.push({ day: prevDays - i, muted: true, iso: null });
+      for (let d = 1; d <= daysInMonth; d++) {
+        const iso = `${calYear}-${String(calMonth + 1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+        const dow = new Date(Date.UTC(calYear, calMonth, d)).getUTCDay();
+        cells.push({ day: d, muted: false, iso, isWeekend: weekendSet.has(dow) });
+      }
+      while (cells.length % 7 !== 0) cells.push({ day: cells.length - (startDow + daysInMonth) + 1, muted: true, iso: null });
+
+      const holidayMap = new Map(state.holidays.map(h => [h.officialDate, h]));
+
+      gridEl.innerHTML = cells.map(c => {
+        if (c.muted || !c.iso) return `<div class="cal-day muted"><span class="cal-num">${c.day}</span></div>`;
+        const cop = gregorianToCoptic(c.iso);
+        const dots = [];
+        for (const l of state.leaves) {
+          if (l.status === "cancelled") continue;
+          if ((l.deductedDates || []).includes(c.iso) || (c.iso >= l.startDate && c.iso <= l.endDate)) {
+            dots.push(`<i class="dot dot-${l.type}"></i>`);
+          }
+        }
+        if (holidayMap.has(c.iso)) dots.push(`<i class="dot dot-holiday"></i>`);
+        const hasLog =
+          state.missions.some(m => m.date === c.iso) ||
+          state.overtimeLogs.some(o => o.date === c.iso) ||
+          state.exitPermits.some(p => p.date === c.iso);
+        if (hasLog) dots.push(`<i class="dot dot-log"></i>`);
+
+        return `
+          <button type="button" class="cal-day ${c.isWeekend ? "weekend" : ""} ${c.iso === selectedIso ? "selected" : ""}" onclick="selectCalDay('${c.iso}')">
+            <span class="cal-num">${c.day}</span>
+            <span class="cal-cop">${cop.day} ${cop.monthName}</span>
+            <span class="cal-dots">${dots.slice(0, 5).join("")}</span>
+          </button>
+        `;
+      }).join("");
+
+      renderCalDetail(selectedIso);
+    }
+
+    function renderCalDetail(iso) {
+      const box = document.getElementById("calDetail");
+      if (!box || !iso) return;
+      const cop = gregorianToCoptic(iso);
+      const dt = parseUTC(iso);
+      const hijri = new Intl.DateTimeFormat("ar-EG-u-ca-islamic-umalqura", {
+        timeZone: TZ, day: "numeric", month: "long", year: "numeric"
+      }).format(dt);
+
+      const dayLeaves = state.leaves.filter(l => (l.deductedDates || []).includes(iso) || (iso >= l.startDate && iso <= l.endDate));
+      const dayHol = state.holidays.filter(h => h.officialDate === iso);
+      const dayOt = state.overtimeLogs.filter(o => o.date === iso);
+      const dayMs = state.missions.filter(m => m.date === iso);
+      const dayPm = state.exitPermits.filter(p => p.date === iso);
+
+      const lines = [
+        `<div><strong>${iso}</strong> | هجري: ${hijri} (تقديري) | قبطي: ${cop.day} ${cop.monthName} ${cop.year} ق (${cop.season})</div>`,
+      ];
+      if (dayHol.length) lines.push(`<div>عطلة: ${dayHol.map(h => `${h.title} (${h.confirmationStatus === "confirmed" ? "معتمدة" : "تقديرية"})`).join("، ")}</div>`);
+      if (dayLeaves.length) lines.push(`<div>إجازات: ${dayLeaves.map(l => `${TYPE_LABELS[l.type]} [${STATUS_LABELS[l.status]}]`).join("، ")}</div>`);
+      if (dayMs.length) lines.push(`<div>مأموريات: ${dayMs.length}</div>`);
+      if (dayOt.length) lines.push(`<div>إضافي: ${fmtHM(dayOt.reduce((a,b)=>a+(b.durationMinutes||0),0))}</div>`);
+      if (dayPm.length) lines.push(`<div>تصاريح خروج: ${fmtHM(dayPm.reduce((a,b)=>a+(b.durationMinutes||0),0))}</div>`);
+      lines.push(`<div class="row" style="margin-top:8px;"><button type="button" onclick="quickAddLeaveFromDay('${iso}')">إضافة إجازة من هذا اليوم</button></div>`);
+      box.innerHTML = lines.join("");
+    }
+
+    function renderAll() {
+      document.documentElement.dataset.theme = state.settings.theme || "light";
+      document.getElementById("themeBtn").textContent = state.settings.theme === "dark" ? "نهاري" : "ليلي";
+      document.getElementById("carryExpiryInput").value = state.settings.carryoverExpiryDate || "";
+
+      const now = new Date();
+      const isoNow = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year:"numeric", month:"2-digit", day:"2-digit" }).format(now);
+      const timeAr = new Intl.DateTimeFormat("ar-EG", { timeZone: TZ, hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:true }).format(now);
+      const gregAr = new Intl.DateTimeFormat("ar-EG", { timeZone: TZ, weekday:"long", day:"numeric", month:"long", year:"numeric" }).format(now);
+      const hijriAr = new Intl.DateTimeFormat("ar-EG-u-ca-islamic-umalqura", { timeZone: TZ, day:"numeric", month:"long", year:"numeric" }).format(now);
+      const cop = gregorianToCoptic(isoNow);
+
+      document.getElementById("clockBar").textContent = `القاهرة: ${timeAr}`;
+      document.getElementById("dGreg").textContent = gregAr;
+      document.getElementById("dHijri").textContent = `${hijriAr} (تقديري)`;
+      document.getElementById("dCoptic").textContent = `${cop.day} ${cop.monthName} ${cop.year} ق`;
+      document.getElementById("seasonTag").textContent = `موسم: ${cop.season}`;
+
+      let totOrig = 55, totUsed = 0, totPlan = 0;
+      const cards = [];
+      for (const [k, orig] of Object.entries(INITIAL_BAL)) {
+        const used = state.leaves.filter(l => l.type === k && l.status === "executed").reduce((a,b)=>a+(b.deductedDates?.length||0),0);
+        const plan = state.leaves.filter(l => l.type === k && l.status === "planned").reduce((a,b)=>a+(b.deductedDates?.length||0),0);
+        const rem = orig - used, exp = rem - plan;
+        totUsed += used; totPlan += plan;
+        const pct = Math.max(0, Math.min(100, (rem / orig) * 100));
+        cards.push(`<div class="kpi"><div class="label">${TYPE_LABELS[k]}</div><div class="val">${rem} / ${orig}</div><div class="sub">مخطط: ${plan} | متوقع: ${exp}</div><div class="bar"><i style="width:${pct}%"></i></div></div>`);
+      }
+      document.getElementById("nonSickCards").innerHTML = cards.join("");
+      document.getElementById("nonSickTotals").innerHTML = `
+        <div class="kpi"><div class="label">المتبقي الفعلي</div><div class="val">${totOrig - totUsed}</div></div>
+        <div class="kpi"><div class="label">المتوقع بعد المخطط</div><div class="val">${totOrig - totUsed - totPlan}</div></div>
+      `;
+
+      const qMap = { Q1: {u:0,p:0}, Q2: {u:0,p:0}, Q3: {u:0,p:0}, Q4: {u:0,p:0} };
+      for (const l of state.leaves) {
+        if (l.type !== "sick" || l.status === "cancelled") continue;
+        for (const d of l.deductedDates || []) {
+          const q = quarterOf(d);
+          if (l.status === "executed") qMap[q].u++;
+          if (l.status === "planned") qMap[q].p++;
+        }
+      }
+      document.getElementById("sickCards").innerHTML = Object.entries(qMap).map(([q, v]) =>
+        `<div class="kpi"><div class="label">${q}</div><div class="val">${3 - v.u} / 3</div><div class="sub">مخطط: ${v.p}</div></div>`
+      ).join("");
+
+      const otMins = state.overtimeLogs.reduce((a,b)=>a+(b.durationMinutes||0),0);
+      const pmMins = state.exitPermits.reduce((a,b)=>a+(b.durationMinutes||0),0);
+      document.getElementById("quickStats").innerHTML = `
+        <div class="kpi"><div class="label">المأموريات</div><div class="val">${state.missions.length}</div></div>
+        <div class="kpi"><div class="label">الإضافي</div><div class="val">${fmtHM(otMins)}</div></div>
+        <div class="kpi"><div class="label">تصاريح الخروج</div><div class="val">${fmtHM(pmMins)}</div></div>
+      `;
+
+      document.getElementById("leavesTable").innerHTML = state.leaves.map(l => `
+        <tr>
+          <td>${TYPE_LABELS[l.type]}</td>
+          <td>${l.startDate} → ${l.endDate}</td>
+          <td>${STATUS_LABELS[l.status]}</td>
+          <td>${(l.deductedDates||[]).length}</td>
+          <td class="no-print">
+            ${l.status !== "executed" ? `<button type="button" onclick="setLeaveStatus('${l.id}','executed')">تنفيذ</button>` : ""}
+            ${l.status !== "cancelled" ? `<button type="button" class="danger" onclick="setLeaveStatus('${l.id}','cancelled')">إلغاء</button>` : ""}
+          </td>
+        </tr>
+      `).join("") || `<tr><td colspan="5">لا توجد إجازات مسجلة.</td></tr>`;
+
+      document.getElementById("logsSummary").innerHTML = `
+        <p>إجمالي الإضافي: <strong>${fmtHM(otMins)}</strong> (${state.overtimeLogs.length} سجل)</p>
+        <p>إجمالي المأموريات: <strong>${state.missions.length}</strong></p>
+        <p>إجمالي تصاريح الخروج: <strong>${fmtHM(pmMins)}</strong> (${state.exitPermits.length} سجل)</p>
+      `;
+
+      document.getElementById("holTable").innerHTML = state.holidays.map(h =>
+        `<tr><td>${h.title}</td><td>${h.officialDate}</td><td>${h.confirmationStatus === "confirmed" ? "معتمدة" : "تقديرية"}</td></tr>`
+      ).join("") || `<tr><td colspan="3">لم تُضف عطلات رسمية بعد.</td></tr>`;
+
+      renderInteractiveCalendar();
+    }
+
+    window.selectCalDay = (iso) => { selectedIso = iso; renderInteractiveCalendar(); };
+    window.quickAddLeaveFromDay = (iso) => {
+      document.getElementById("lStart").value = iso;
+      document.getElementById("lEnd").value = iso;
+      updateLeavePreview();
+      document.querySelectorAll("nav.bottom button").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      document.querySelector('nav.bottom button[data-tab="tab-leaves"]')?.classList.add("active");
+      document.getElementById("tab-leaves")?.classList.add("active");
+    };
+
+    window.setLeaveStatus = (id, status) => {
+      const l = state.leaves.find(x => x.id === id);
+      if (!l) return;
+      state.auditLogs.push({ id: crypto.randomUUID?.() || String(Date.now()), leaveId: id, action: status, changedAt: new Date().toISOString() });
+      l.status = status;
+      saveState(); renderAll();
+    };
+
+    function updateLeavePreview() {
+      const t = document.getElementById("lType").value;
+      const s = document.getElementById("lStart").value;
+      const e = document.getElementById("lEnd").value;
+      const days = (s && e) ? calcDeductible(s, e, t).length : 0;
+      document.getElementById("lPreview").textContent = `أيام الخصم: ${days}`;
+    }
+    ["lType","lStart","lEnd"].forEach(id => document.getElementById(id).addEventListener("input", updateLeavePreview));
+
+    document.getElementById("leaveForm").addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      const type = document.getElementById("lType").value;
+      const status = document.getElementById("lStatus").value;
+      const startDate = document.getElementById("lStart").value;
+      const endDate = document.getElementById("lEnd").value;
+      const reason = document.getElementById("lReason").value;
+      const notes = document.getElementById("lNotes").value;
+      const deductedDates = calcDeductible(startDate, endDate, type);
+      const id = crypto.randomUUID?.() || String(Date.now());
+      state.leaves.unshift({ id, type, status, startDate, endDate, reason, notes, deductedDates });
+      state.auditLogs.push({ id: id+"_a", leaveId: id, action: "create", changedAt: new Date().toISOString() });
+      saveState(); renderAll(); updateLeavePreview();
+    });
+
+    document.getElementById("otForm").addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      const date = document.getElementById("otDate").value;
+      const startTime = document.getElementById("otStart").value;
+      const endTime = document.getElementById("otEnd").value;
+      const reason = document.getElementById("otReason").value;
+      const { mins, crosses } = minsBetween(startTime, endTime);
+      state.overtimeLogs.unshift({ date, startTime, endTime, durationMinutes: mins, crossesMidnight: crosses, reason });
+      saveState(); renderAll();
+    });
+
+    document.getElementById("permForm").addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      const kind = document.getElementById("pKind").value;
+      const date = document.getElementById("pDate").value;
+      const startTime = document.getElementById("pStart").value;
+      const endTime = document.getElementById("pEnd").value;
+      const entity = document.getElementById("pEntity").value;
+      const { mins } = minsBetween(startTime, endTime);
+      if (kind === "mission") state.missions.unshift({ date, startTime, endTime, durationMinutes: mins, entity });
+      else state.exitPermits.unshift({ date, startTime, endTime, durationMinutes: mins, reason: entity });
+      saveState(); renderAll();
+    });
+
+    document.getElementById("holForm").addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      state.holidays.unshift({
+        title: document.getElementById("hTitle").value,
+        officialDate: document.getElementById("hDate").value,
+        confirmationStatus: document.getElementById("hStatus").value,
+        source: document.getElementById("hSource").value
+      });
+      saveState(); renderAll();
+    });
+
+    document.getElementById("saveExpiryBtn").addEventListener("click", () => {
+      state.settings.carryoverExpiryDate = document.getElementById("carryExpiryInput").value || null;
+      saveState(); renderAll(); updateLeavePreview();
+    });
+
+    document.getElementById("themeBtn").addEventListener("click", () => {
+      state.settings.theme = state.settings.theme === "dark" ? "light" : "dark";
+      saveState(); renderAll();
+    });
+
+    document.getElementById("calPrevBtn").addEventListener("click", () => {
+      calMonth -= 1;
+      if (calMonth < 0) { calMonth = 11; calYear -= 1; }
+      renderInteractiveCalendar();
+    });
+    document.getElementById("calNextBtn").addEventListener("click", () => {
+      calMonth += 1;
+      if (calMonth > 11) { calMonth = 0; calYear += 1; }
+      renderInteractiveCalendar();
+    });
+
+    document.getElementById("exportCsvBtn").addEventListener("click", () => {
+      const rows = [["النوع","البداية","النهاية","الحالة","أيام الخصم","السبب"]];
+      for (const l of state.leaves) rows.push([TYPE_LABELS[l.type], l.startDate, l.endDate, STATUS_LABELS[l.status], (l.deductedDates||[]).length, l.reason||""]);
+      const csv = "\uFEFF" + rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(",")).join("\r\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = "ejazati-2027.csv"; a.click();
+    });
+
+    document.getElementById("printPdfBtn").addEventListener("click", () => window.print());
+
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify({ appId: "ejazati-2027", exportedAt: new Date().toISOString(), data: state }, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = "ejazati-2027-backup.json"; a.click();
+    });
+
+    document.getElementById("importJsonInput").addEventListener("change", async (ev) => {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const parsed = JSON.parse(await file.text());
+      if (parsed?.appId !== "ejazati-2027" || !parsed?.data) return alert("ملف نسخة احتياطية غير صالح.");
+      if (!confirm("تأكيد استبدال البيانات الحالية بالنسخة الاحتياطية؟")) return;
+      state = { ...defaultState(), ...parsed.data };
+      saveState(); renderAll();
+    });
+
+    document.getElementById("runTestsBtn").addEventListener("click", () => {
+      const checks = [];
+      checks.push(Object.values(INITIAL_BAL).reduce((a,b)=>a+b,0) === 55 ? "✔ الرصيد غير المرضي = 55" : "✘ خطأ الرصيد");
+      checks.push(calcDeductible("2027-01-01","2027-01-04","annual").length === 2 ? "✔ استبعاد الجمعة والسبت" : "✘ خطأ عطلة نهاية الأسبوع");
+      checks.push(minsBetween("22:30","01:15").mins === 165 ? "✔ إضافي عابر لمنتصف الليل" : "✘ خطأ الإضافي");
+      checks.push(quarterOf("2027-03-31") === "Q1" && quarterOf("2027-04-01") === "Q2" ? "✔ الأرباع المرضية" : "✘ خطأ الأرباع");
+      document.getElementById("testOutput").textContent = checks.join("\n");
+    });
+
+    document.querySelectorAll("nav.bottom button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("nav.bottom button").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+    setInterval(() => {
+      const timeAr = new Intl.DateTimeFormat("ar-EG", { timeZone: TZ, hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:true }).format(new Date());
+      document.getElementById("clockBar").textContent = `القاهرة: ${timeAr}`;
+    }, 1000);
+
+    updateLeavePreview();
+    renderAll();
+  </script>
+</body>
+</html>
